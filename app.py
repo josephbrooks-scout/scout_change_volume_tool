@@ -288,7 +288,15 @@ scout_css = f"""
 
     /* Plotly chart title and text */
     .plotly .xtitle, .plotly .ytitle {{
-        color: {SCOUT_BLUE} !important;
+        color: #1a1a1a !important;
+        font-weight: 700 !important;
+        font-size: 14px !important;
+    }}
+
+    /* Chart text labels */
+    .plotly text {{
+        color: #333333 !important;
+        fill: #333333 !important;
         font-weight: 600 !important;
     }}
 
@@ -305,43 +313,60 @@ scout_css = f"""
 st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header - Professional branded section
-# Add CSS for vertical centering
+# Centered header with logo on top
 st.markdown("""
 <style>
-    .logo-container {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 100%;
-    }
-    
     .header-wrapper {
         background: linear-gradient(135deg, #f0f4f8 0%, #e8ecf1 100%);
-        padding: 2rem 2rem;
+        padding: 2.5rem 2rem;
         border-radius: 12px;
         margin-bottom: 2.5rem;
         border: 1px solid #d0dce8;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-logo {
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-title {
+        text-align: center;
+    }
+
+    .header-title h1 {
+        margin: 0;
+        font-size: 3em;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+
+    .header-title p {
+        margin: 0.75rem 0 0 0;
+        font-size: 1.15em;
+        font-weight: 500;
     }
 </style>
 """, unsafe_allow_html=True)
 
 st.markdown('<div class="header-wrapper">', unsafe_allow_html=True)
-with st.container():
-    logo_col, title_col = st.columns([1.5, 3], gap="medium")
-    
-    with logo_col:
-        st.markdown('<div class="logo-container">', unsafe_allow_html=True)
-        if os.path.exists("logo_scout.svg"):
-            st.image("logo_scout.svg", width=180)
-        st.markdown('</div>', unsafe_allow_html=True)
-    
-    with title_col:
-        st.markdown(f"""
-        <div style="display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 1.5rem 0;">
-            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 2.8em; font-weight: 800;">Take-Rate Dashboard</h1>
-            <p style="color: #555; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
-        </div>
-        """, unsafe_allow_html=True)
+st.markdown('<div class="header-logo">', unsafe_allow_html=True)
+if os.path.exists("logo_scout.svg"):
+    st.image("logo_scout.svg", width=240)
+st.markdown('</div>', unsafe_allow_html=True)
+
+st.markdown(f"""
+<div class="header-title">
+    <h1 style="color: {SCOUT_BLUE};">Take-Rate Dashboard</h1>
+    <p style="color: #555;">Advanced Manufacturing Analytics Platform</p>
+</div>
+""", unsafe_allow_html=True)
 
 st.markdown('</div>', unsafe_allow_html=True)
 
