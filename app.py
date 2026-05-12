@@ -138,7 +138,7 @@ scout_css = f"""
 
     /* Page background */
     .stApp {{
-        background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+        background: #ffffff;
     }}
 
     /* Sidebar styling */
@@ -176,11 +176,22 @@ scout_css = f"""
 
     /* Metric cards */
     [data-testid="metric-container"] {{
-        background: white;
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
         padding: 1.5rem;
         border-radius: 8px;
         border-left: 4px solid {SCOUT_BLUE};
         box-shadow: 0 2px 8px rgba(0, 61, 130, 0.1);
+    }}
+
+    [data-testid="metric-container"] label {{
+        color: #666666 !important;
+        font-weight: 500;
+    }}
+
+    [data-testid="metric-container"] [data-testid="stMetricValue"] {{
+        color: {SCOUT_BLUE} !important;
+        font-size: 2.5rem !important;
+        font-weight: 700 !important;
     }}
 
     /* Subheader styling */
@@ -243,6 +254,20 @@ scout_css = f"""
         border-radius: 8px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }}
+
+    /* Plotly chart title and text */
+    .plotly .xtitle, .plotly .ytitle {{
+        color: {SCOUT_BLUE} !important;
+        font-weight: 600 !important;
+    }}
+
+    /* Horizontal line styling */
+    hr {{
+        border: none;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, {SCOUT_BLUE}, transparent);
+        margin: 2rem 0;
+    }}
 </style>
 """
 
@@ -258,9 +283,18 @@ st.markdown("""
         justify-content: center;
         height: 100%;
     }
+    
+    .header-wrapper {
+        background: linear-gradient(135deg, #f0f4f8 0%, #e8ecf1 100%);
+        padding: 2rem 2rem;
+        border-radius: 12px;
+        margin-bottom: 2.5rem;
+        border: 1px solid #d0dce8;
+    }
 </style>
 """, unsafe_allow_html=True)
 
+st.markdown('<div class="header-wrapper">', unsafe_allow_html=True)
 with st.container():
     logo_col, title_col = st.columns([1, 2.5], gap="large")
     
@@ -274,9 +308,11 @@ with st.container():
         st.markdown(f"""
         <div style="display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 1.5rem 0;">
             <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 2.8em; font-weight: 800;">Take-Rate Dashboard</h1>
-            <p style="color: #333; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
+            <p style="color: #555; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
         </div>
         """, unsafe_allow_html=True)
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 st.markdown("---")
 
@@ -487,6 +523,28 @@ if not filtered.empty and "PR_Token" in filtered.columns and take_col in filtere
         title=f"{T(lang, 'chart_title')} — {mode_choice}",
         text_auto=".2%",
     )
+    
+    # Customize chart layout for better readability
+    fig.update_layout(
+        title={
+            'text': f"{T(lang, 'chart_title')} — {mode_choice}",
+            'x': 0.5,
+            'xanchor': 'center',
+            'font': {'size': 18, 'color': SCOUT_BLUE, 'family': 'Arial, sans-serif'},
+        },
+        plot_bgcolor='#f8f9fa',
+        paper_bgcolor='#ffffff',
+        font={'color': '#333333', 'family': 'Arial, sans-serif'},
+        xaxis={'showgrid': True, 'gridwidth': 1, 'gridcolor': '#e0e0e0'},
+        yaxis={'showgrid': True, 'gridwidth': 1, 'gridcolor': '#e0e0e0'},
+    )
+    
+    fig.update_traces(
+        marker_color=SCOUT_BLUE,
+        marker_line_color=SCOUT_LIGHT_BLUE,
+        marker_line_width=1.5,
+    )
+    
     st.plotly_chart(fig, use_container_width='stretched')
 else:
     st.info(T(lang, 'info_adjust'))
