@@ -176,33 +176,41 @@ scout_css = f"""
 
     /* Metric cards */
     [data-testid="metric-container"] {{
-        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-        padding: 1.5rem;
-        border-radius: 8px;
-        border-left: 4px solid {SCOUT_BLUE};
-        box-shadow: 0 2px 8px rgba(0, 61, 130, 0.1);
+        background: #ffffff !important;
+        padding: 1.75rem 1.5rem !important;
+        border-radius: 8px !important;
+        border-left: 5px solid {SCOUT_BLUE} !important;
+        border-top: 1px solid #e0e0e0 !important;
+        border-right: 1px solid #e0e0e0 !important;
+        border-bottom: 1px solid #e0e0e0 !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
     }}
 
     [data-testid="metric-container"] label {{
-        color: #666666 !important;
-        font-weight: 500;
+        color: #1a1a1a !important;
+        font-weight: 600 !important;
+        font-size: 0.95rem !important;
+        letter-spacing: 0.3px !important;
     }}
 
     [data-testid="metric-container"] [data-testid="stMetricValue"] {{
         color: {SCOUT_BLUE} !important;
-        font-size: 2.5rem !important;
-        font-weight: 700 !important;
+        font-size: 2.8rem !important;
+        font-weight: 800 !important;
+        line-height: 1.2 !important;
     }}
 
     /* Subheader styling */
     h2 {{
         color: #ffffff !important;
         background: linear-gradient(90deg, {SCOUT_BLUE} 0%, {SCOUT_LIGHT_BLUE} 100%) !important;
-        padding: 1rem 1.5rem !important;
+        padding: 1.2rem 1.75rem !important;
         border-radius: 6px !important;
-        margin: 2rem 0 1rem 0 !important;
+        margin: 2rem 0 1.5rem 0 !important;
         font-weight: 700 !important;
         border: none !important;
+        font-size: 1.4rem !important;
+        letter-spacing: 0.5px !important;
     }}
 
     /* Table styling */
@@ -234,11 +242,13 @@ scout_css = f"""
     [data-testid="stSidebar"] label,
     [data-testid="stSidebar"] p {{
         color: white !important;
+        font-weight: 500 !important;
     }}
 
     [data-testid="stSidebar"] h2 {{
-        color: {SCOUT_ACCENT} !important;
-        border-bottom: 2px solid {SCOUT_ACCENT};
+        color: #ffffff !important;
+        border-bottom: 2px solid {SCOUT_ACCENT} !important;
+        font-weight: 700 !important;
     }}
 
     /* Info box styling */
@@ -249,8 +259,25 @@ scout_css = f"""
 
     /* Warning box styling */
     .stWarning {{
-        background: #fff3e0;
-        border-left: 4px solid {SCOUT_ACCENT};
+        background: #fff3e0 !important;
+        border-left: 4px solid {SCOUT_ACCENT} !important;
+        color: #333333 !important;
+    }}
+
+    /* Ensure text is visible */
+    .stMetric {{
+        background: white !important;
+    }}
+
+    /* Text labels - improve visibility */
+    .stMetricLabel {{
+        color: #333333 !important;
+        font-weight: 600 !important;
+    }}
+
+    /* General text visibility */
+    p, span, label {{
+        color: #333333 !important;
     }}
 
     /* Chart styling */
