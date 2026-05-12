@@ -249,16 +249,30 @@ scout_css = f"""
 st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header - Professional branded section
+# Add CSS for vertical centering
+st.markdown("""
+<style>
+    .logo-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 with st.container():
     logo_col, title_col = st.columns([1, 2.5], gap="large")
     
     with logo_col:
+        st.markdown('<div class="logo-container">', unsafe_allow_html=True)
         if os.path.exists("logo_scout.svg"):
-            st.image("logo_scout.svg", width=200)
+            st.image("logo_scout.svg", width=180)
+        st.markdown('</div>', unsafe_allow_html=True)
     
     with title_col:
         st.markdown(f"""
-        <div style="padding: 1.5rem 0;">
+        <div style="display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 1.5rem 0;">
             <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 2.8em; font-weight: 800;">Take-Rate Dashboard</h1>
             <p style="color: #333; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
         </div>
