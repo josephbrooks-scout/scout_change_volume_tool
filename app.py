@@ -196,9 +196,13 @@ scout_css = f"""
 
     /* Subheader styling */
     h2 {{
-        color: {SCOUT_BLUE} !important;
-        border-bottom: 2px solid {SCOUT_ACCENT};
-        padding-bottom: 0.5rem;
+        color: #ffffff !important;
+        background: linear-gradient(90deg, {SCOUT_BLUE} 0%, {SCOUT_LIGHT_BLUE} 100%) !important;
+        padding: 1rem 1.5rem !important;
+        border-radius: 6px !important;
+        margin: 2rem 0 1rem 0 !important;
+        font-weight: 700 !important;
+        border: none !important;
     }}
 
     /* Table styling */
@@ -296,7 +300,7 @@ st.markdown("""
 
 st.markdown('<div class="header-wrapper">', unsafe_allow_html=True)
 with st.container():
-    logo_col, title_col = st.columns([1, 2.5], gap="large")
+    logo_col, title_col = st.columns([1.5, 3], gap="medium")
     
     with logo_col:
         st.markdown('<div class="logo-container">', unsafe_allow_html=True)
