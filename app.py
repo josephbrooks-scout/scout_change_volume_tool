@@ -314,61 +314,30 @@ st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header - Professional branded section
 # Centered header with logo on top
-st.markdown("""
-<style>
-    .header-wrapper {
-        background: linear-gradient(135deg, #f0f4f8 0%, #e8ecf1 100%);
-        padding: 2.5rem 2rem;
-        border-radius: 12px;
-        margin-bottom: 2.5rem;
-        border: 1px solid #d0dce8;
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .header-logo {
-        margin-bottom: 1.5rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .header-title {
-        text-align: center;
-    }
-
-    .header-title h1 {
-        margin: 0;
-        font-size: 3em;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-    }
-
-    .header-title p {
-        margin: 0.75rem 0 0 0;
-        font-size: 1.15em;
-        font-weight: 500;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-st.markdown('<div class="header-wrapper">', unsafe_allow_html=True)
-st.markdown('<div class="header-logo">', unsafe_allow_html=True)
-if os.path.exists("logo_scout.svg"):
-    st.image("logo_scout.svg", width=240)
-st.markdown('</div>', unsafe_allow_html=True)
-
-st.markdown(f"""
-<div class="header-title">
-    <h1 style="color: {SCOUT_BLUE};">Take-Rate Dashboard</h1>
-    <p style="color: #555;">Advanced Manufacturing Analytics Platform</p>
-</div>
-""", unsafe_allow_html=True)
-
-st.markdown('</div>', unsafe_allow_html=True)
+header_container = st.container()
+with header_container:
+    # Add some top padding
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Create centered layout using columns
+    col_left, col_center, col_right = st.columns([1, 2, 1])
+    
+    with col_center:
+        # Logo
+        st.markdown("<div style='text-align: center;'>", unsafe_allow_html=True)
+        if os.path.exists("logo_scout.svg"):
+            st.image("logo_scout.svg", width=260, use_container_width=False)
+        
+        # Title and subtitle
+        st.markdown(f"""
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 3em; font-weight: 800;">Take-Rate Dashboard</h1>
+            <p style="color: #555; margin: 1rem 0 0 0; font-size: 1.1em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
 
 st.markdown("---")
 
