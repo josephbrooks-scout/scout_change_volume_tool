@@ -10,41 +10,47 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from merge_engine import merge_data
 
 
-LANGUAGES = {"en": "English 🇺🇸", "de": "Deutsch 🇩🇪"}
+# Scout Theme Colors
+SCOUT_BLUE = "#003D82"
+SCOUT_LIGHT_BLUE = "#0066CC"
+SCOUT_DARK = "#1A1A1A"
+SCOUT_ACCENT = "#FFA500"
+
+LANGUAGES = {"en": "English", "de": "Deutsch"}
 
 UI = {
-    "lang_label": {"en": "Language / Sprache", "de": "Language / Sprache"},
-    "app_title": {"en": "Scout Take-Rate Dashboard", "de": "Scout Take-Rate-Dashboard"},
-    "uploads": {"en": "Upload Excel Files", "de": "Excel-Dateien hochladen"},
-    "upload_tul": {"en": "Upload TUL (.xlsx)", "de": "TUL hochladen (.xlsx)"},
-    "upload_cop": {"en": "Upload COPP (.xlsx)", "de": "COPP hochladen (.xlsx)"},
-    "upload_tip": {"en": "Upload both files to override ./data inputs.",
-                   "de": "Beide Dateien hochladen, um ./data zu überschreiben."},
+    "lang_label": {"en": "Language", "de": "Sprache"},
+    "app_title": {"en": "Take-Rate Dashboard", "de": "Take-Rate-Dashboard"},
+    "uploads": {"en": "Data Upload", "de": "Datenverwaltung"},
+    "upload_tul": {"en": "TUL File (.xlsx)", "de": "TUL-Datei (.xlsx)"},
+    "upload_cop": {"en": "COPP File (.xlsx)", "de": "COPP-Datei (.xlsx)"},
+    "upload_tip": {"en": "Upload both files to analyze data.",
+                   "de": "Beide Dateien hochladen zur Analyse."},
 
-    "filters": {"en": "Filter Options", "de": "Filteroptionen"},
-    "mode_select": {"en": "Select View", "de": "Ansicht wählen"},
+    "filters": {"en": "Filters", "de": "Filter"},
+    "mode_select": {"en": "View Mode", "de": "Ansichtsmodus"},
     "mode_sm0": {"en": "SM0 (Traveler)", "de": "SM0 (Traveler)"},
     "mode_sm1": {"en": "SM1 (Terra)", "de": "SM1 (Terra)"},
     "mode_avg": {"en": "Average", "de": "Durchschnitt"},
 
-    "filter_part": {"en": "Filter by Part Number", "de": "Nach Teilenummer filtern"},
-    "filter_pr": {"en": "Filter by PR Code", "de": "Nach PR-Code filtern"},
-    "filter_group": {"en": "Filter by PR Group", "de": "Nach PR-Gruppe filtern"},
-    "filter_nfuai": {"en": "Filter by NFUAI", "de": "Nach NFUAI filtern"},
-    "filter_bucket": {"en": "Filter by Trim Bucket", "de": "Nach Trim-Bucket filtern"},
+    "filter_part": {"en": "Part Number", "de": "Teilenummer"},
+    "filter_pr": {"en": "PR Code", "de": "PR-Code"},
+    "filter_group": {"en": "PR Group", "de": "PR-Gruppe"},
+    "filter_nfuai": {"en": "NFUAI", "de": "NFUAI"},
+    "filter_bucket": {"en": "Trim Bucket", "de": "Trim-Bucket"},
 
-    "results": {"en": "Results Table", "de": "Ergebnistabelle"},
-    "rows": {"en": "Rows", "de": "Zeilen"},
-    "merge_uploaded": {"en": "Merging uploaded Excel files...", "de": "Excel-Dateien werden zusammengeführt..."},
-    "merge_data_folder": {"en": "Merging Excel files from ./data folder...", "de": "Excel-Dateien aus ./data werden zusammengeführt..."},
-    "no_data": {"en": "No merged data returned.", "de": "Keine Daten zurückgegeben."},
+    "results": {"en": "Analysis Results", "de": "Analyseergebnisse"},
+    "rows": {"en": "Records", "de": "Datensätze"},
+    "merge_uploaded": {"en": "Processing data...", "de": "Daten werden verarbeitet..."},
+    "merge_data_folder": {"en": "Loading data...", "de": "Daten werden geladen..."},
+    "no_data": {"en": "No data available.", "de": "Keine Daten verfügbar."},
 
-    "kpi_distinct_pr": {"en": "Distinct PR Codes", "de": "Eindeutige PR-Codes"},
-    "kpi_avg_take": {"en": "Average Take Rate", "de": "Durchschnittliche Take-Rate"},
-    "kpi_rows": {"en": "Visible Rows", "de": "Sichtbare Zeilen"},
+    "kpi_distinct_pr": {"en": "PR Codes", "de": "PR-Codes"},
+    "kpi_avg_take": {"en": "Avg Take Rate", "de": "Ø Take-Rate"},
+    "kpi_rows": {"en": "Total Records", "de": "Datensätze"},
 
-    "chart_title": {"en": "Take Rate by PR Code", "de": "Take-Rate nach PR-Code"},
-    "info_adjust": {"en": "Adjust filters to show results.", "de": "Filter anpassen, um Ergebnisse zu sehen."},
+    "chart_title": {"en": "Take Rate Distribution", "de": "Take-Rate-Verteilung"},
+    "info_adjust": {"en": "Apply filters to display results.", "de": "Wenden Sie Filter an, um Ergebnisse anzuzeigen."},
 }
 
 COLUMN_LABELS = {
@@ -113,22 +119,162 @@ def _call_merge_data_with_uploads(tul_upload, cop_upload) -> pd.DataFrame:
     return merge_data()
 
 
-st.set_page_config(page_title="Scout Take-Rate Dashboard", layout="wide")
+st.set_page_config(
+    page_title="Scout Take-Rate Dashboard",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom Scout Theme CSS
+scout_css = f"""
+<style>
+    /* Main theme colors */
+    :root {{
+        --scout-blue: {SCOUT_BLUE};
+        --scout-light: {SCOUT_LIGHT_BLUE};
+        --scout-dark: {SCOUT_DARK};
+        --scout-accent: {SCOUT_ACCENT};
+    }}
+
+    /* Page background */
+    .stApp {{
+        background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    }}
+
+    /* Sidebar styling */
+    [data-testid="stSidebar"] {{
+        background: linear-gradient(180deg, {SCOUT_BLUE} 0%, {SCOUT_DARK} 100%);
+    }}
+    
+    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+        padding-top: 2rem;
+    }}
+
+    /* Header styling */
+    .header-container {{
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, {SCOUT_BLUE} 0%, {SCOUT_LIGHT_BLUE} 100%);
+        border-radius: 8px;
+        color: white;
+    }}
+
+    .header-container h1 {{
+        margin: 0;
+        font-size: 2em;
+        font-weight: 700;
+    }}
+
+    /* Radio button styling */
+    .stRadio > label {{
+        color: white !important;
+        font-weight: 500;
+    }}
+
+    /* Metric cards */
+    [data-testid="metric-container"] {{
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        border-left: 4px solid {SCOUT_BLUE};
+        box-shadow: 0 2px 8px rgba(0, 61, 130, 0.1);
+    }}
+
+    /* Subheader styling */
+    h2 {{
+        color: {SCOUT_BLUE} !important;
+        border-bottom: 2px solid {SCOUT_ACCENT};
+        padding-bottom: 0.5rem;
+    }}
+
+    /* Table styling */
+    .stDataFrame {{
+        border: 1px solid #ddd;
+        border-radius: 6px;
+    }}
+
+    /* Expander styling */
+    .streamlit-expanderHeader {{
+        background: {SCOUT_LIGHT_BLUE} !important;
+        color: white !important;
+    }}
+
+    /* Button styling */
+    .stButton > button {{
+        background: {SCOUT_BLUE} !important;
+        color: white !important;
+        border: none;
+        border-radius: 4px;
+        font-weight: 600;
+    }}
+
+    .stButton > button:hover {{
+        background: {SCOUT_LIGHT_BLUE} !important;
+    }}
+
+    /* Text in sidebar */
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] p {{
+        color: white !important;
+    }}
+
+    [data-testid="stSidebar"] h2 {{
+        color: {SCOUT_ACCENT} !important;
+        border-bottom: 2px solid {SCOUT_ACCENT};
+    }}
+
+    /* Info box styling */
+    .stInfo {{
+        background: #e3f2fd;
+        border-left: 4px solid {SCOUT_BLUE};
+    }}
+
+    /* Warning box styling */
+    .stWarning {{
+        background: #fff3e0;
+        border-left: 4px solid {SCOUT_ACCENT};
+    }}
+
+    /* Chart styling */
+    .stPlotlyChart {{
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }}
+</style>
+"""
+
+st.markdown(scout_css, unsafe_allow_html=True)
+
+# Logo and Header
+col_logo, col_title = st.columns([1, 4])
+with col_logo:
+    if os.path.exists("logo_scout.svg"):
+        st.image("logo_scout.svg", width=80)
+with col_title:
+    st.markdown(f"""
+    <div style="padding: 1rem 0;">
+        <h1 style="color: {SCOUT_BLUE}; margin: 0;">Take-Rate Dashboard</h1>
+        <p style="color: #666; margin: 0; font-size: 0.95rem;">Advanced Manufacturing Analytics Platform</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+st.markdown("---")
 
 if "lang" not in st.session_state:
     st.session_state["lang"] = "en"
 
 lang = st.sidebar.radio(
-    UI["lang_label"]["en"],
+    "Language Selection",
     options=list(LANGUAGES.keys()),
     format_func=lambda k: LANGUAGES[k],
     index=list(LANGUAGES.keys()).index(st.session_state["lang"]),
 )
 st.session_state["lang"] = lang
 
-st.title(f"🔧 {T(lang, 'app_title')}")
-
-st.sidebar.header(f"📤 {T(lang, 'uploads')}")
+st.sidebar.header(T(lang, 'uploads'))
 tul_file = st.sidebar.file_uploader(T(lang, "upload_tul"), type=["xlsx"])
 cop_file = st.sidebar.file_uploader(T(lang, "upload_cop"), type=["xlsx"])
 st.sidebar.caption(T(lang, "upload_tip"))
@@ -147,17 +293,17 @@ try:
             df = None
 
     if df is None or df.empty:
-        st.info("📁 **No data available.** Please upload TUL and COPP Excel files using the file uploader on the left.")
+        st.info("No data available. Please upload TUL and COPP Excel files using the file uploader on the left.")
         st.stop()
 
 except Exception as e:
-    st.error(f"🚫 Data merge failed:\n\n{repr(e)}")
+    st.error(f"Data merge failed:\n\n{repr(e)}")
     raise
 
 st.sidebar.header(f"🔍 {T(lang, 'filters')}")
 
 # Recipe explanation
-with st.sidebar.expander("📋 Recipe & Logic", expanded=False):
+with st.sidebar.expander("Recipe & Logic", expanded=False):
     st.markdown("""
     **Data Processing Steps:**
     1. Break into SM0/SM1 views
@@ -171,7 +317,7 @@ with st.sidebar.expander("📋 Recipe & Logic", expanded=False):
     6. Final validation of 100% rule for consistency
     """)
 
-st.sidebar.header(f"🔍 {T(lang, 'filters')}")
+st.sidebar.header(T(lang, 'filters'))
 
 mode_options = [T(lang, "mode_sm0"), T(lang, "mode_sm1"), T(lang, "mode_avg")]
 mode_choice = st.sidebar.radio(T(lang, "mode_select"), mode_options)
@@ -184,23 +330,23 @@ else:
     display_mode = "AVG"
 
 parts = st.sidebar.multiselect(
-    f"🔩 {T(lang, 'filter_part')}",
+    T(lang, 'filter_part'),
     sorted(df["Part_No"].dropna().astype(str).unique()) if "Part_No" in df.columns else []
 )
 prs = st.sidebar.multiselect(
-    f"🏷️ {T(lang, 'filter_pr')}",
+    T(lang, 'filter_pr'),
     sorted(df["PR_Token"].dropna().astype(str).unique()) if "PR_Token" in df.columns else []
 )
 groups = st.sidebar.multiselect(
-    f"🧩 {T(lang, 'filter_group')}",
+    T(lang, 'filter_group'),
     sorted(df["PR_Group"].dropna().astype(str).unique()) if "PR_Group" in df.columns else []
 )
 nfuai_values = st.sidebar.multiselect(
-    f"🧪 {T(lang, 'filter_nfuai')}",
+    T(lang, 'filter_nfuai'),
     sorted(df["NFUAI"].dropna().astype(str).unique()) if "NFUAI" in df.columns else []
 )
 buckets = st.sidebar.multiselect(
-    f"🎚️ {T(lang, 'filter_bucket')}",
+    T(lang, 'filter_bucket'),
     sorted(df["Trim_Bucket"].dropna().astype(str).unique()) if "Trim_Bucket" in df.columns else []
 )
 
@@ -228,7 +374,7 @@ elif display_mode == "SM1":
 else:
     take_col = "Final_TakeRate"
 
-st.subheader(f"📄 {T(lang, 'results')} — {len(filtered)} {T(lang, 'rows')} ({mode_choice})")
+st.subheader(f"{T(lang, 'results')} — {len(filtered)} {T(lang, 'rows')} ({mode_choice})")
 
 # Core columns (matching recipe structure)
 display_cols = [
@@ -321,9 +467,9 @@ if not filtered.empty and "PR_Token" in filtered.columns and take_col in filtere
         plot_df,
         x="PR_Token",
         y=take_col,
-        title=f"📊 {T(lang, 'chart_title')} — {mode_choice}",
+        title=f"{T(lang, 'chart_title')} — {mode_choice}",
         text_auto=".2%",
     )
     st.plotly_chart(fig, use_container_width=True)
 else:
-    st.info(f"ℹ️ {T(lang, 'info_adjust')}")
+    st.info(T(lang, 'info_adjust'))
