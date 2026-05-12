@@ -249,31 +249,20 @@ scout_css = f"""
 st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header - Professional branded section
-if os.path.exists("logo_scout.svg"):
-    with open("logo_scout.svg", "r") as f:
-        logo_svg = f.read()
+with st.container():
+    logo_col, title_col = st.columns([1, 2.5], gap="large")
     
-    st.markdown(f"""
-    <div style="display: flex; align-items: center; gap: 2rem; margin-bottom: 2rem;">
-        <div style="min-width: 200px; display: flex; align-items: center; justify-content: center;">
-            {logo_svg}
+    with logo_col:
+        if os.path.exists("logo_scout.svg"):
+            st.image("logo_scout.svg", width=200)
+    
+    with title_col:
+        st.markdown(f"""
+        <div style="padding: 1.5rem 0;">
+            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 2.8em; font-weight: 800;">Take-Rate Dashboard</h1>
+            <p style="color: #333; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
         </div>
-        <div>
-            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 3em; font-weight: 700; line-height: 1.1;">Take-Rate Dashboard</h1>
-            <p style="color: #666; margin: 0.5rem 0 0 0; font-size: 1.1em;">Advanced Manufacturing Analytics Platform</p>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-else:
-    st.markdown(f"""
-    <div style="display: flex; align-items: center; gap: 2rem; margin-bottom: 2rem;">
-        <div style="min-width: 200px; font-size: 3em;">📦</div>
-        <div>
-            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 3em; font-weight: 700; line-height: 1.1;">Take-Rate Dashboard</h1>
-            <p style="color: #666; margin: 0.5rem 0 0 0; font-size: 1.1em;">Advanced Manufacturing Analytics Platform</p>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
 
 st.markdown("---")
 
@@ -448,7 +437,7 @@ for col in pct_cols:
         table_df[col] = pd.to_numeric(table_df[col], errors="coerce")
         table_df[col] = table_df[col].apply(lambda x: f"{x:.2%}" if pd.notna(x) else "—")
 
-st.dataframe(table_df, use_container_width=True)
+st.dataframe(table_df, use_container_width='stretched')
 
 distinct_pr = int(filtered["PR_Token"].nunique()) if "PR_Token" in filtered.columns else 0
 avg_take = float(pd.to_numeric(filtered[take_col], errors="coerce").dropna().mean()) if take_col in filtered.columns and filtered[take_col].notna().any() else float("nan")
@@ -484,6 +473,6 @@ if not filtered.empty and "PR_Token" in filtered.columns and take_col in filtere
         title=f"{T(lang, 'chart_title')} — {mode_choice}",
         text_auto=".2%",
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, use_container_width='stretched')
 else:
     st.info(T(lang, 'info_adjust'))
