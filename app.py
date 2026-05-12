@@ -140,16 +140,36 @@ try:
         with st.spinner(T(lang, "merge_uploaded")):
             df = _call_merge_data_with_uploads(tul_file, cop_file)
     else:
-        with st.spinner(T(lang, "merge_data_folder")):
-            df = merge_data()
+        try:
+            with st.spinner(T(lang, "merge_data_folder")):
+                df = merge_data()
+        except FileNotFoundError:
+            df = None
 
     if df is None or df.empty:
-        st.warning(f"⚠️ {T(lang, 'no_data')}")
+        st.info("📁 **No data available.** Please upload TUL and COPP Excel files using the file uploader on the left.")
         st.stop()
 
 except Exception as e:
     st.error(f"🚫 Data merge failed:\n\n{repr(e)}")
     raise
+
+st.sidebar.header(f"🔍 {T(lang, 'filters')}")
+
+# Recipe explanation
+with st.sidebar.expander("📋 Recipe & Logic", expanded=False):
+    st.markdown("""
+    **Data Processing Steps:**
+    1. Break into SM0/SM1 views
+    2. Filter out logistics (L) and special (I) positions
+    3. Expand PR groups (e.g., 3LF/3LH → separate rows)
+    4. Separate Z-parts from regular parts
+    5. Calculate take rates:
+       - **Take Rate PR**: Per part release (from COPP)
+       - **Take Rate Trim**: Distribution within trim buckets
+       - **Ponderated Rate**: Combined weighted result
+    6. Final validation of 100% rule for consistency
+    """)
 
 st.sidebar.header(f"🔍 {T(lang, 'filters')}")
 
@@ -210,12 +230,14 @@ else:
 
 st.subheader(f"📄 {T(lang, 'results')} — {len(filtered)} {T(lang, 'rows')} ({mode_choice})")
 
+# Core columns (matching recipe structure)
 display_cols = [
     "ITEM",
     "PL",
     "NFUAI",
     "Part_No",
     "Point_of_Use",
+    "Z_Flag",
     "Description",
     "Node_Name",
     "PR_Group",
@@ -234,7 +256,38 @@ if display_mode == "AVG":
 
 display_cols = [c for c in display_cols if c in filtered.columns]
 table_df = filtered[display_cols].copy()
-table_df.columns = [COLUMN_LABELS.get(c, {}).get(lang, c) for c in display_cols]
+
+# Rename columns for display
+display_names = {
+    "ITEM": "ITEM",
+    "PL": "PL",
+    "NFUAI": "NFUAI",
+    "Part_No": "Part Number",
+    "Point_of_Use": "Point of Use",
+    "Z_Flag": "Z",
+    "Description": "Part Designation",
+    "Node_Name": "Node Name",
+    "PR_Group": "PART VAL.",
+    "PR_Token": "PR Code",
+    "Trim_Bucket": "Trim Bucket",
+    "Take_Rate_PR_SM0": "Take Rate PR SM0",
+    "Take_Rate_PR_SM1": "Take Rate PR SM1",
+    "Trim_Mix_SM0": "Take Rate Trim SM0",
+    "Trim_Mix_SM1": "Take Rate Trim SM1",
+    "Final_TakeRate_SM0": "Ponderated Rate SM0",
+    "Final_TakeRate_SM1": "Ponderated Rate SM1",
+    "Final_TakeRate": "Ponderated Rate (Avg)",
+}
+
+table_df.columns = [display_names.get(c, c) for c in display_cols]
+
+# Format percentage columns
+pct_cols = [col for col in table_df.columns if "Rate" in col or "Take" in col]
+for col in pct_cols:
+    if col in table_df.columns:
+        table_df[col] = pd.to_numeric(table_df[col], errors="coerce")
+        table_df[col] = table_df[col].apply(lambda x: f"{x:.2%}" if pd.notna(x) else "—")
+
 st.dataframe(table_df, use_container_width=True)
 
 distinct_pr = int(filtered["PR_Token"].nunique()) if "PR_Token" in filtered.columns else 0
@@ -245,6 +298,17 @@ c1, c2, c3 = st.columns(3)
 c1.metric(T(lang, "kpi_distinct_pr"), distinct_pr)
 c2.metric(T(lang, "kpi_avg_take"), "—" if pd.isna(avg_take) else f"{avg_take:.2%}")
 c3.metric(T(lang, "kpi_rows"), row_count)
+
+# Z-parts breakdown (recipe step 6)
+st.markdown("---")
+z_parts = filtered[filtered["Z_Flag"].astype(str).str.upper() == "Z"] if "Z_Flag" in filtered.columns else pd.DataFrame()
+regular_parts = filtered[filtered["Z_Flag"].astype(str).str.upper() != "Z"] if "Z_Flag" in filtered.columns else filtered
+
+col_z1, col_z2, col_z3 = st.columns(3)
+col_z1.metric("Regular Parts (Non-Z)", len(regular_parts))
+col_z2.metric("Z-Parts (Variant)", len(z_parts))
+if len(z_parts) > 0:
+    col_z3.metric("Z-Parts %", f"{len(z_parts) / len(filtered) * 100:.1f}%")
 
 if not filtered.empty and "PR_Token" in filtered.columns and take_col in filtered.columns:
     plot_df = (

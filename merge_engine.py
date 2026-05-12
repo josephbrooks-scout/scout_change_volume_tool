@@ -180,7 +180,8 @@ def _prepare_tul_parts(tul_df: pd.DataFrame) -> pd.DataFrame:
 
     if "PL" in out.columns and out["PL"].notna().any():
         out["PL"] = out["PL"].astype(str).str.strip().str.upper()
-        out = out[~out["PL"].eq("L")].copy()
+        # Filter out "L" (logistics) and "I" (special positions) per recipe step 3
+        out = out[~out["PL"].isin(["L", "I"])].copy()
 
     out["NFUAI"] = out["NFUAI"].astype(str).str.strip().str.upper()
     out["Is_Z_Part"] = out["Z_Flag"].astype(str).str.strip().str.upper().eq("Z")
