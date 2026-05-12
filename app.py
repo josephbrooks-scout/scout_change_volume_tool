@@ -249,15 +249,15 @@ scout_css = f"""
 st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header
-col_logo, col_title = st.columns([1, 4])
+col_logo, col_title = st.columns([1.2, 5])
 with col_logo:
     if os.path.exists("logo_scout.svg"):
-        st.image("logo_scout.svg", width=80)
+        st.image("logo_scout.svg", width=140)
 with col_title:
     st.markdown(f"""
-    <div style="padding: 1rem 0;">
-        <h1 style="color: {SCOUT_BLUE}; margin: 0;">Take-Rate Dashboard</h1>
-        <p style="color: #666; margin: 0; font-size: 0.95rem;">Advanced Manufacturing Analytics Platform</p>
+    <div style="padding: 0.5rem 0 0 1.5rem; display: flex; flex-direction: column; justify-content: center; height: 100%;">
+        <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 2.5em; font-weight: 700;">Take-Rate Dashboard</h1>
+        <p style="color: #666; margin: 0.25rem 0 0 0; font-size: 1em;">Advanced Manufacturing Analytics Platform</p>
     </div>
     """, unsafe_allow_html=True)
 
