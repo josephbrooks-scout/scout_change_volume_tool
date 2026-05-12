@@ -313,33 +313,32 @@ scout_css = f"""
 st.markdown(scout_css, unsafe_allow_html=True)
 
 # Logo and Header - Professional branded section
-# Centered header with logo on top
-header_container = st.container()
-with header_container:
-    # Add some top padding
-    st.markdown("<br>", unsafe_allow_html=True)
-    
-    # Create centered layout using columns
-    col_left, col_center, col_right = st.columns([1, 2, 1])
-    
-    with col_center:
-        # Logo
-        st.markdown("<div style='text-align: center;'>", unsafe_allow_html=True)
-        if os.path.exists("logo_scout.svg"):
-            st.image("logo_scout.svg", width=260, use_container_width=False)
-        
-        # Title and subtitle
-        st.markdown(f"""
-        <div style="text-align: center; margin-top: 1.5rem;">
-            <h1 style="color: {SCOUT_BLUE}; margin: 0; font-size: 3em; font-weight: 800;">Take-Rate Dashboard</h1>
-            <p style="color: #555; margin: 1rem 0 0 0; font-size: 1.1em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
-        </div>
-        """, unsafe_allow_html=True)
-        st.markdown("</div>", unsafe_allow_html=True)
-    
-    st.markdown("<br>", unsafe_allow_html=True)
+st.markdown("""
+<div style="
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem 0;
+    width: 100%;
+">
+""", unsafe_allow_html=True)
 
-st.markdown("---")
+# Logo centered
+if os.path.exists("logo_scout.svg"):
+    col1, col2, col3 = st.columns([0.5, 1, 0.5])
+    with col2:
+        st.image("logo_scout.svg", width=280)
+
+# Title and subtitle centered
+st.markdown(f"""
+<h1 style="color: {SCOUT_BLUE}; margin: 1.5rem 0 0 0; font-size: 3.2em; font-weight: 800; letter-spacing: -1px;">Take-Rate Dashboard</h1>
+<p style="color: #555; margin: 0.75rem 0 0 0; font-size: 1.15em; font-weight: 500;">Advanced Manufacturing Analytics Platform</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 if "lang" not in st.session_state:
     st.session_state["lang"] = "en"
