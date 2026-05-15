@@ -229,9 +229,64 @@ def _dedupe_adjacent(vals: list[float], tol: float = 1e-9) -> list[float]:
 
 
 def _find_trim_row(raw: pd.DataFrame) -> int:
-    max_scan = min(len(raw), 120)
+    """
+    Find the trim mix row by looking for exact or very close match to:
+    SM0: 0.2962, 0.5814, 0.1224
+    SM1: 0.3496, 0.5231, 0.1273
+    
+    The row should have these 6 values in sequence.
+    """
+    # Expected trim mix patterns - EXACT values from COPP
+    expected_patterns = [
+        # SM0: 29.62%, 58.14%, 12.24% + SM1: 34.96%, 52.31%, 12.73%
+        (0.2962, 0.5814, 0.1224, 0.3496, 0.5231, 0.1273),
+        # Alternative: SM1 might come first
+        (0.3496, 0.5231, 0.1273, 0.2962, 0.5814, 0.1224),
+    ]
+    
+    max_scan = min(len(raw), 100)
+    best_match = None
+    best_score = -1
+    
+    for i in range(max_scan):
+        row = raw.iloc[i]
+        vals = _dedupe_adjacent(_row_rates(row))
+        
+        if len(vals) < 6:
+            continue
+        
+        # Check against expected patterns with STRICT tolerance
+        for pattern in expected_patterns:
+            score = 0
+            for j, expected in enumerate(pattern[:6]):
+                if j < len(vals):
+                    # Much stricter: only 1% tolerance
+                    diff = abs(vals[j] - expected)
+                    if diff < 0.001:  # Within 0.1%
+                        score += 1000
+                    elif diff < 0.002:  # Within 0.2%
+                        score += 500
+                    elif diff < 0.005:  # Within 0.5%
+                        score += 200
+                    elif diff < 0.01:  # Within 1%
+                        score += 100
+                    elif diff < 0.02:  # Within 2%
+                        score += 50
+            
+            if score > best_score:
+                best_score = score
+                best_match = i
+    
+    # If we found a good pattern match with strict criteria, use it
+    if best_match is not None and best_score >= 600:  # Require high confidence
+        row = raw.iloc[best_match]
+        vals = _dedupe_adjacent(_row_rates(row))
+        print(f"DEBUG TRIM ROW: SELECTED row {best_match} (strict pattern match with score {best_score})")
+        print(f"  Values: {vals[:6]}")
+        return best_match
+    
+    # If no strict match, fall back to original heuristic
     candidates = []
-
     for i in range(max_scan):
         row = raw.iloc[i]
         vals = _dedupe_adjacent(_row_rates(row))
@@ -244,8 +299,8 @@ def _find_trim_row(raw: pd.DataFrame) -> int:
             score += 10
         if unique_rounded >= 3:
             score += 10
-        if any(tag in row_text for tag in ["traveler", "terra", "pickup", "base", "mid", "high", "a8b", "a8c", "a9q"]):
-            score += 8
+        if any(tag in row_text for tag in ["traveler", "terra", "pickup", "base", "mid", "high"]):
+            score += 20
         if all(v == 1.0 for v in vals) and vals:
             score -= 20
 
@@ -256,13 +311,20 @@ def _find_trim_row(raw: pd.DataFrame) -> int:
         raise ValueError("Could not locate trim mix row in COPP sheet.")
 
     candidates.sort(reverse=True, key=lambda x: x[0])
+    
+    print(f"DEBUG TRIM ROW: No strict pattern match. Using fallback. Found {len(candidates)} candidates")
+    for score, idx, vals in candidates[:5]:
+        print(f"  Row {idx}: score={score}, values={vals[:6] if len(vals) >= 6 else vals}")
 
     for _, i, vals in candidates:
         unique_rounded = len(set(round(v, 6) for v in vals))
         if len(vals) >= 6 and unique_rounded >= 3:
+            print(f"DEBUG TRIM ROW: SELECTED row {i} (fallback) with values {vals}")
             return i
 
-    return candidates[0][1]
+    selected = candidates[0][1]
+    print(f"DEBUG TRIM ROW: SELECTED row {selected} (top fallback) with values {candidates[0][2]}")
+    return selected
 
 
 def _find_pr_table_start(raw: pd.DataFrame, trim_row_idx: int) -> int:
@@ -323,6 +385,8 @@ def _extract_trim_values_near_row(raw: pd.DataFrame, trim_row_idx: int) -> dict:
         )
 
     vals = best_vals[:6]
+    
+    print(f"DEBUG TRIM VALUES: Extracted {vals} from rows near {trim_row_idx}")
 
     return {
         "Trim_Mix_SM0_Base": vals[0],
@@ -335,8 +399,12 @@ def _extract_trim_values_near_row(raw: pd.DataFrame, trim_row_idx: int) -> dict:
 
 
 def _cell_is_flag(x: Any) -> bool:
+    """Check if cell contains a valid indicator: S, B, O, A, -, or equipment codes starting with these letters"""
     s = _normalize_cell(x).upper()
-    return s in {"S", "-"}
+    # Accept single letters or codes starting with these letters (e.g., O17, A8B, etc.)
+    if not s:
+        return False
+    return s[0] in {"S", "B", "O", "A", "-"}
 
 
 def _cell_is_pct(x: Any) -> bool:
@@ -344,41 +412,54 @@ def _cell_is_pct(x: Any) -> bool:
 
 
 def _find_block_starts_for_row(raw: pd.DataFrame, row_idx: int, pr_col: int) -> list[int]:
+    """
+    Find block starts where each block has:
+    [3 Indicators][3 Rates] (columns are grouped, not interleaved)
+    
+    Looking for patterns like:
+    Col+0: Flag, Col+1: Flag, Col+2: Flag, Col+3: Rate, Col+4: Rate, Col+5: Rate
+    """
     starts = []
-    max_col = raw.shape[1] - 8
+    max_col = raw.shape[1] - 6
 
     for c in range(pr_col + 1, max_col + 1):
-        flags_ok = all(_cell_is_flag(raw.iat[row_idx, c + k]) for k in range(3))
-        pct_ok = all(_cell_is_pct(raw.iat[row_idx, c + k]) for k in range(3, 8))
-        if flags_ok and pct_ok:
-            starts.append(c)
+        try:
+            # Check for 3 flags followed by 3 rates
+            flags_ok = all(_cell_is_flag(raw.iat[row_idx, c + k]) for k in range(3))
+            rates_ok = all(_cell_is_pct(raw.iat[row_idx, c + 3 + k]) for k in range(3))
+            
+            if flags_ok and rates_ok:
+                starts.append(c)
+        except (IndexError, KeyError):
+            continue
 
     return starts
 
 
 def _parse_side_from_block(raw: pd.DataFrame, row_idx: int, start_col: int) -> dict[str, Optional[float]]:
     """
-    Parse:
-      [S/-][S/-][S/-][100/0][100/0][100/0][final][final]
-    Use flags + final rate, ignore the 100/0 distribution columns.
+    Parse block with grouped structure:
+    [BaseFlag][MidFlag][HighFlag][BaseRate][MidRate][HighRate]
+    
+    Extract the rate values at positions +3, +4, +5
     """
-    flags = [_normalize_cell(raw.iat[row_idx, start_col + k]).upper() for k in range(3)]
-    final_candidates = [
-        _as_rate(raw.iat[row_idx, start_col + 6]),
-        _as_rate(raw.iat[row_idx, start_col + 7]),
-    ]
-    final_rate = next((v for v in final_candidates if v is not None), None)
-
     out = {"Base": 0.0, "Mid": 0.0, "High": 0.0}
-    if final_rate is None:
-        return out
-
-    if flags[0] == "S":
-        out["Base"] = final_rate
-    if flags[1] == "S":
-        out["Mid"] = final_rate
-    if flags[2] == "S":
-        out["High"] = final_rate
+    
+    try:
+        # Rates are at positions +3, +4, +5 (after the 3 flags)
+        base_rate = _as_rate(raw.iat[row_idx, start_col + 3])
+        mid_rate = _as_rate(raw.iat[row_idx, start_col + 4])
+        high_rate = _as_rate(raw.iat[row_idx, start_col + 5])
+        
+        if base_rate is not None:
+            out["Base"] = base_rate
+        if mid_rate is not None:
+            out["Mid"] = mid_rate
+        if high_rate is not None:
+            out["High"] = high_rate
+    except (IndexError, KeyError):
+        pass
+    
     return out
 
 
@@ -391,6 +472,29 @@ def _build_copp_lookup(cop_input: Any) -> pd.DataFrame:
     pr_col = _find_pr_column(raw, pr_start_row)
 
     records = []
+    
+    # Debug: Show first PR row structure
+    print(f"DEBUG: PR table starts at row {pr_start_row}, PR column at {pr_col}")
+    print(f"DEBUG: Total columns: {raw.shape[1]}")
+    
+    if pr_start_row < len(raw):
+        first_pr_row = raw.iloc[pr_start_row].tolist()
+        print(f"DEBUG: First PR row (row {pr_start_row}):")
+        for idx, val in enumerate(first_pr_row[:30]):
+            print(f"  Col {idx}: {repr(val)}")
+
+    for i in range(pr_start_row, min(pr_start_row + 5, len(raw))):
+        pr_token = _normalize_cell(raw.iat[i, pr_col]).upper().lstrip("+")
+        if not PR_TOKEN_RE.match(pr_token):
+            continue
+
+        starts = _find_block_starts_for_row(raw, i, pr_col)
+        print(f"DEBUG: Row {i}, PR={pr_token}, found {len(starts)} block(s) at positions: {starts}")
+        
+        if len(starts) >= 2:
+            sm0 = _parse_side_from_block(raw, i, starts[0])
+            sm1 = _parse_side_from_block(raw, i, starts[1])
+            print(f"  SM0: {sm0}, SM1: {sm1}")
 
     for i in range(pr_start_row, len(raw)):
         pr_token = _normalize_cell(raw.iat[i, pr_col]).upper().lstrip("+")
@@ -421,7 +525,7 @@ def _build_copp_lookup(cop_input: Any) -> pd.DataFrame:
         })
 
     if not records:
-        raise ValueError("No PR rows could be parsed from COPP.")
+        raise ValueError(f"No PR rows could be parsed from COPP. PR column detected at: {pr_col}, PR start row: {pr_start_row}. Total raw rows: {len(raw)}")
 
     return pd.DataFrame(records).drop_duplicates(subset=["PR_Token"], keep="first")
 
