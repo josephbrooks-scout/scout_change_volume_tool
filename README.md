@@ -121,6 +121,35 @@ The dashboard calculates take rates based on:
 5. **Access the application**:
    Open your browser to `http://localhost:8501`
 
+### Docker
+
+Run the app in a container with:
+
+```bash
+docker build -t scout-take-rate-dashboard .
+docker run --rm -p 8501:8501 scout-take-rate-dashboard
+```
+
+If you want the app to read local Excel files from `./data`, mount that folder into the container:
+
+```bash
+docker run --rm -p 8501:8501 -v "%cd%\data:/app/data" scout-take-rate-dashboard
+```
+
+The app also supports uploading TUL/COPP files directly in the browser, so a mounted `data` folder is optional.
+
+### Hosting Options
+
+This is a good fit for any platform that runs a single web container and exposes port `8501`, such as:
+
+- Render Web Service
+- Fly.io
+- Railway
+- Azure Container Apps
+- Google Cloud Run
+
+For most platforms, use the same Dockerfile and set the container port to `8501`. If the platform supports persistent storage and you want default Excel inputs, mount a volume at `/app/data` and place `TUL.xlsx` and `COP.xlsx` there.
+
 ### Dependencies
 
 - **pandas**: Data manipulation and analysis
